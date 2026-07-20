@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}LexiSearch IR - Advanced Legal Search & BM25 Probabilistic Ranking{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-lg-10">
+        <!-- Hero Section -->
+        <div class="text-center mb-5">
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-indigo-subtle border border-indigo-subtle text-indigo mb-3" style="font-size: 0.88rem; font-weight: 600;">
+                <i class="fa-solid fa-scale-balanced"></i> TREC Legal 2010 Learning Corpus
+            </div>
+            <h1 class="display-4 fw-extrabold text-white mb-3" style="letter-spacing: -0.02em;">
+                Advanced Probabilistic <span style="background: linear-gradient(135deg, #818cf8 0%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Legal Search</span>
+            </h1>
+            <p class="lead text-muted max-w-2xl mx-auto" style="font-size: 1.15rem; max-width: 680px;">
+                High-performance information retrieval over Enron legal discovery dataset using BM25 probabilistic term weighting, document length normalization, and term frequency saturation.
+            </p>
+        </div>
+
+        <!-- Main Search Form Card -->
+        <div class="card card-custom p-4 p-md-5 mb-5">
+            <form action="{{ url_for('search') }}" method="GET" class="mb-4">
+                <div class="input-group input-group-lg shadow-sm" style="border-radius: 14px; overflow: hidden; border: 2px solid var(--accent-primary);">
+                    <span class="input-group-text bg-dark border-0 text-muted ps-4">
+                        <i class="fa-solid fa-magnifying-glass fs-4 text-indigo"></i>
+                    </span>
+                    <input type="text" name="q" class="form-control bg-dark text-light border-0 py-3 px-3 fs-5" 
+                           placeholder="Enter legal query or keywords (e.g., california energy crisis, FERC filings)..." required autofocus>
+                    <button class="btn btn-primary-custom px-4 fs-6 text-uppercase tracking-wider d-flex align-items-center gap-2" type="submit">
+                        Search <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Sample Preset Query Badges -->
+            <div class="d-flex flex-wrap align-items-center gap-2 pt-2">
+                <span class="text-muted small fw-semibold me-2"><i class="fa-solid fa-lightbulb text-warning me-1"></i> Topic Samples:</span>
+                <a href="{{ url_for('search', q='california energy crisis market price cap') }}" class="btn btn-sm btn-outline-custom text-decoration-none py-1 px-3" style="font-size: 0.85rem;">
+                    California Energy Crisis
+                </a>
+                <a href="{{ url_for('search', q='FERC regulatory filing inquiry order') }}" class="btn btn-sm btn-outline-custom text-decoration-none py-1 px-3" style="font-size: 0.85rem;">
+                    FERC Filings
+                </a>
+                <a href="{{ url_for('search', q='broadband EBS bandwidth trading network') }}" class="btn btn-sm btn-outline-custom text-decoration-none py-1 px-3" style="font-size: 0.85rem;">
+                    Broadband Services
+                </a>
+                <a href="{{ url_for('search', q='accounting audit financial report SPE valuation') }}" class="btn btn-sm btn-outline-custom text-decoration-none py-1 px-3" style="font-size: 0.85rem;">
+                    Accounting & Audit
+                </a>
+                <a href="{{ url_for('search', q='line pack buffer gas transaction pipeline') }}" class="btn btn-sm btn-outline-custom text-decoration-none py-1 px-3" style="font-size: 0.85rem;">
+                    Line-pack & Buffer Gas
+                </a>
+            </div>
+        </div>
+
+        <!-- Dashboard Stats Grid -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="metric-card text-center h-100">
+                    <div class="text-muted small fw-bold text-uppercase tracking-wider mb-2">Indexed Documents</div>
+                    <div class="metric-value">{{ stats.total_docs if stats else 0 }}</div>
+                    <div class="text-muted small mt-1"><i class="fa-solid fa-file-text text-primary me-1"></i> EDRM Text Corpus</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card text-center h-100">
+                    <div class="text-muted small fw-bold text-uppercase tracking-wider mb-2">Avg Document Length</div>
+                    <div class="metric-value">{{ stats.avg_doc_len if stats else 0 }}</div>
+                    <div class="text-muted small mt-1"><i class="fa-solid fa-font text-info me-1"></i> Tokens / Doc</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card text-center h-100">
+                    <div class="text-muted small fw-bold text-uppercase tracking-wider mb-2">Indexing Speed</div>
+                    <div class="metric-value">{{ stats.parse_time_sec if stats else 0 }}<span style="font-size: 1.2rem;">s</span></div>
+                    <div class="text-muted small mt-1"><i class="fa-solid fa-stopwatch text-success me-1"></i> Stream Parsing</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card text-center h-100 d-flex flex-column justify-content-center align-items-center">
+                    <div class="text-muted small fw-bold text-uppercase tracking-wider mb-2">Corpus Management</div>
+                    <button class="btn btn-sm btn-outline-custom mt-2 w-100 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#reindexModal">
+                        <i class="fa-solid fa-arrows-rotate me-1 text-indigo"></i> Re-index Corpus
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- IR Methodology Cards -->
+        <div class="card card-custom p-4 p-md-5">
+            <h4 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
+                <i class="fa-solid fa-atom text-indigo"></i> Probabilistic Ranking Model (BM25)
+            </h4>
+            <p class="text-muted mb-4">
+                The search system employs the <strong>BM25 (Best Matching 20)</strong> probabilistic retrieval model. BM25 ranks documents based on the query terms appearing in each document, regardless of their relative proximity, incorporating two crucial non-linear transformations: term frequency saturation and document length normalization.
+            </p>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 bg-dark border border-secondary border-opacity-25 h-100">
+                        <h6 class="fw-bold text-indigo mb-2"><i class="fa-solid fa-square-root-variable me-2"></i> Retrieval Status Value (RSV)</h6>
+                        <p class="small text-muted mb-0">
+                            $$\text{RSV}_{BM25}(D, Q) = \sum_{q \in Q} \text{IDF}(q) \cdot \frac{f(q, D) \cdot (k_1 + 1)}{f(q, D) + k_1 \cdot \left(1 - b + b \cdot \frac{|D|}{\text{avgdl}}\right)}$$
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 bg-dark border border-secondary border-opacity-25 h-100">
+                        <h6 class="fw-bold text-cyan mb-2" style="color:#06b6d4;"><i class="fa-solid fa-sliders me-2"></i> Parameters & Hyperparameters</h6>
+                        <ul class="small text-muted mb-0 ps-3">
+                            <li><strong>\(k_1 = 1.5\)</strong>: Controls term frequency saturation upper bound.</li>
+                            <li><strong>\(b = 0.75\)</strong>: Controls document length normalization scaling.</li>
+                            <li><strong>\(\text{IDF}(q)\)</strong>: Inverse Document Frequency using Robertson-Spärck Jones formula.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Re-index Modal -->
+<div class="modal fade" id="reindexModal" tabindex="-1" aria-labelledby="reindexModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-card border-secondary text-light">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold" id="reindexModalLabel"><i class="fa-solid fa-database text-indigo me-2"></i> Re-index Corpus</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('trigger_index') }}" method="POST">
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">
+                        Re-parse and stream `edrmv2txt-v2.tar.bz2`. You can specify a document cap for fast evaluation or leave blank to index all available documents.
+                    </p>
+                    <div class="mb-3">
+                        <label for="max_docs" class="form-label small fw-bold text-uppercase">Document Cap Limit</label>
+                        <input type="number" class="form-control bg-dark text-light border-secondary" id="max_docs" name="max_docs" placeholder="e.g. 15000 (leave blank for all)" min="100">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">Start Indexing</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{% endblock %}
