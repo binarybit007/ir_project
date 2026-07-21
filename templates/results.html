@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results for "{{ query }}" - LexiSearch IR{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-10">
+        <!-- Compact Search Form Header -->
+        <div class="card card-custom p-3 p-md-4 mb-4">
+            <form action="{{ url_for('search') }}" method="GET" class="row g-2 align-items-center">
+                <div class="col">
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-muted">
+                            <i class="fa-solid fa-magnifying-glass text-indigo"></i>
+                        </span>
+                        <input type="text" name="q" class="form-control bg-dark text-light border-secondary py-2" 
+                               value="{{ query }}" placeholder="Search legal documents..." required>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <select name="top_k" class="form-select bg-dark text-light border-secondary" onchange="this.form.submit()">
+                        <option value="10" {% if top_k == 10 %}selected{% endif %}>Top 10</option>
+                        <option value="20" {% if top_k == 20 %}selected{% endif %}>Top 20</option>
+                        <option value="50" {% if top_k == 50 %}selected{% endif %}>Top 50</option>
+                        <option value="100" {% if top_k == 100 %}selected{% endif %}>Top 100</option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary-custom py-2 px-3">
+                        Search
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Search Status Metadata Bar -->
+        <div class="d-flex justify-content-between align-items-center mb-4 px-2">
+            <div>
+                <h5 class="text-white fw-bold mb-1">
+                    Search Results for <span class="text-indigo">"{{ query }}"</span>
+                </h5>
+                <span class="text-muted small">
+                    Retrieved {{ total_results }} documents in <strong class="text-success">{{ search_time_ms }} ms</strong> using BM25 Probabilistic Model
+                </span>
+            </div>
+            <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-custom">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Home
+            </a>
+        </div>
+
+        <!-- Results List -->
+        {% if results %}
+            <div class="d-flex flex-column gap-3">
+                {% for item in results %}
+                    <div class="card card-custom p-4 transition-all">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge bg-secondary border border-secondary text-light px-2.5 py-1.5 font-monospace fs-6" style="border-radius: 8px;">
+                                    #{{ item.rank }}
+                                </span>
+                                <div>
+                                    <div class="text-muted small fw-semibold text-uppercase tracking-wider" style="font-size: 0.75rem;">Document Identifier</div>
+                                    <code class="text-info fs-6 fw-bold font-monospace">{{ item.doc_id }}</code>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rsv-badge">
+                                    <i class="fa-solid fa-calculator me-1"></i> BM25 RSV: {{ item.score }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Snippet Box -->
+                        <div class="snippet-box">
+                            <i class="fa-solid fa-quote-left text-indigo opacity-50 me-2"></i>
+                            {{ item.snippet }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="card card-custom text-center p-5">
+                <div class="py-4">
+                    <i class="fa-solid fa-file-circle-xmark display-3 text-muted mb-3"></i>
+                    <h4 class="text-white fw-bold mb-2">No Matching Documents Found</h4>
+                    <p class="text-muted mb-4">
+                        No documents matched the query terms <strong>"{{ query }}"</strong> in the current BM25 index.
+                    </p>
+                    <a href="{{ url_for('index') }}" class="btn btn-primary-custom px-4">
+                        Try Another Search
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
