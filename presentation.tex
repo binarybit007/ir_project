@@ -1,0 +1,136 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% Theme and Styling
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\definecolor{navyblue}{RGB}{15, 23, 42}
+\definecolor{indigo}{RGB}{99, 102, 241}
+\definecolor{teal}{RGB}{13, 148, 136}
+
+\setbeamercolor{palette primary}{bg=navyblue, fg=white}
+\setbeamercolor{palette secondary}{bg=indigo, fg=white}
+\setbeamercolor{palette tertiary}{bg=teal, fg=white}
+\setbeamercolor{titlelike}{parent=palette primary}
+\setbeamercolor{block title}{bg=navyblue, fg=white}
+\setbeamercolor{block body}{bg=navyblue!10, fg=black}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\title[Legal Search System]{Legal Search Engine with BM25 Probabilistic Ranking}
+\subtitle{TREC Legal 2010 Benchmark Implementation}
+\author{Can Huang \and Changkun Du}
+\date{\today}
+
+\begin{document}
+
+% Slide 1: Title
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Slide 2: The Legal Search Challenge
+\begin{frame}{The Legal Search Challenge}
+    \begin{block}{Electronic Discovery (e-Discovery) Problem}
+        Legal discovery requires finding relevant evidence inside massive email archives (such as the Enron corpus) under tight court deadlines.
+    \end{block}
+
+    \vspace{0.3cm}
+    \begin{itemize}
+        \item \textbf{Too Much Unstructured Data:} Manual review of hundreds of thousands of raw email files is slow and expensive.
+        \item \textbf{Why Keyword Search Fails:} Simple keyword matching returns thousands of irrelevant documents or misses critical evidence due to synonyms.
+        \item \textbf{The Solution:} Probabilistic ranking (BM25) orders documents by their likelihood of relevance, bringing key evidence to the top.
+    \end{itemize}
+\end{frame}
+
+% Slide 3: Core Architecture & Data Streaming
+\begin{frame}{System Architecture \& Data Pipeline}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{block}{Tech Stack}
+            \begin{itemize}
+                \item \textbf{Package Manager:} \texttt{uv} (fast dependency lock)
+                \item \textbf{Backend:} Python 3.13 + Flask
+                \item \textbf{Frontend:} Jinja2 + Bootstrap 5
+                \item \textbf{IR Core:} Rank-BM25 + NLTK
+            \end{itemize}
+        \end{block}
+
+        \column{0.5\textwidth}
+        \begin{block}{Memory-Efficient Streaming}
+            \begin{itemize}
+                \item Reads the 625 MB compressed \texttt{edrmv2txt-v2.tar.bz2} archive on the fly.
+                \item Extracts and tokenizes text without uncompressing gigabytes to disk.
+                \item Filters out NLTK stopwords and legal email header noise (\textit{Subject, From, To, CC}).
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+% Slide 4: How BM25 Probabilistic Ranking Works
+\begin{frame}{How BM25 Probabilistic Ranking Works}
+    Rather than treating search as a pass/fail keyword test, BM25 scores each document based on three practical principles:
+
+    \vspace{0.3cm}
+    \begin{enumerate}
+        \item \textbf{Term Rarity (IDF):} Rare, specific terms (like \textit{"broadband"} or \textit{"pipeline"}) carry much more weight than common words (like \textit{"meeting"}).
+        \item \textbf{Diminishing Returns (Term Saturation):} Seeing a query word 10 times in an email is good, but it is not 10 times better than seeing it twice.
+        \item \textbf{Document Length Normalization:} Long documents naturally contain more words. BM25 slightly penalizes longer documents so they don't win purely by size.
+    \end{enumerate}
+\end{frame}
+
+% Slide 5: Web UI & Instant Startup Caching
+\begin{frame}{Web Interface \& Instant Disk Caching}
+    \begin{block}{Clean Web User Experience}
+        Interactive web application featuring a main search bar, ranked results with text snippets, and computed BM25 Retrieval Status Value (RSV) scores.
+    \end{block}
+
+    \vspace{0.3cm}
+    \begin{block}{Instant Disk Index Caching (\texttt{index\_cache.pkl})}
+        \begin{itemize}
+            \item Serializes fitted token structures and BM25 models to disk.
+            \item \textbf{Result:} Cuts server startup time from \textbf{75 seconds} down to \textbf{under 1 second} (an 80x speedup).
+            \item Allows re-indexing and cache updates directly from the web UI.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% Slide 6: Evaluation Results (TREC Benchmark)
+\begin{frame}{Evaluation Results (TREC Legal 2010)}
+    The UI includes an \textbf{Evaluation Dashboard} running predefined legal queries against \texttt{seed.csv} ground-truth relevance judgments across 8 topics:
+
+    \vspace{0.3cm}
+    \begin{columns}
+        \column{0.45\textwidth}
+        \begin{block}{Overall Benchmark Metrics}
+            \begin{itemize}
+                \item \textbf{Mean Avg Precision (MAP):} 0.2315 (23.2\%)
+                \item \textbf{Mean Precision@10:} 0.1250 (12.5\%)
+                \item \textbf{Mean Recall@50:} 0.0412 (4.1\%)
+            \end{itemize}
+        \end{block}
+
+        \column{0.55\textwidth}
+        \begin{block}{Topic Highlights (Average Precision)}
+            \begin{itemize}
+                \item \textbf{Environmental Compliance:} 67.8\% AP (P@10 = 0.30)
+                \item \textbf{Broadband Services:} 26.3\% AP
+                \item \textbf{Energy Trading:} 22.8\% AP
+                \item \textbf{Personnel \& HR:} 21.9\% AP (P@10 = 0.30)
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+% Slide 7: Summary & Key Takeaways
+\begin{frame}{Summary \& Takeaways}
+    \begin{itemize}
+        \item \textbf{End-to-End Legal IR System:} Successfully built a complete legal search engine over the TREC Legal 2010 dataset.
+        \item \textbf{High Performance:} Sub-second startup via disk caching and instant search response times.
+        \item \textbf{Rigorous Benchmark Evaluation:} Built-in evaluation dashboard measuring MAP, Precision@10, and Recall against ground-truth qrels.
+        \item \textbf{Clean Code \& Architecture:} Modular design initialized with \texttt{uv}, clean Jinja2 templates, and responsive Bootstrap styling.
+    \end{itemize}
+\end{frame}
+
+\end{document}

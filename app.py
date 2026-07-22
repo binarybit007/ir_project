@@ -1,12 +1,17 @@
 import time
-from flask import Flask, render_template, request, redirect, url_for, flash
-from ir_engine import LegalIREngine, DEFAULT_TOPICS
+
+from flask import Flask, flash, redirect, render_template, request, url_for
+
+from ir_engine import DEFAULT_TOPICS, LegalIREngine
 
 app = Flask(__name__)
 app.secret_key = "probabilistic_legal_search_secret_key"
 
 # Global IR Engine instance
-engine = LegalIREngine(tar_path='edrmv2txt-v2.tar.bz2', seed_path='seed.csv', cache_path='index_cache.pkl')
+engine = LegalIREngine(
+    tar_path="edrmv2txt-v2.tar.bz2", seed_path="seed.csv", cache_path="index_cache.pkl"
+)
+
 
 @app.before_request
 def ensure_indexed():
@@ -16,17 +21,25 @@ def ensure_indexed():
             print("[*] Initializing Legal Search Engine...")
             # Load from index_cache.pkl if present, or index initial subset
             stats = engine.index_corpus(use_cache=True)
-            if stats.get('cache_loaded'):
-                print(f"[+] Instant startup: Loaded {stats['total_docs']} indexed documents from disk cache in {stats['cache_load_sec']}s!")
+            if stats.get("cache_loaded"):
+                print(
+                    f"[+] Instant startup: Loaded {stats['total_docs']} indexed documents from disk cache in {stats['cache_load_sec']}s!"
+                )
             else:
-                print(f"[+] Successfully indexed {stats['total_docs']} documents in {stats['total_time_sec']}s.")
+                print(
+                    f"[+] Successfully indexed {stats['total_docs']} documents in {stats['total_time_sec']}s."
+                )
         except Exception as e:
             print(f"[-] Indexing error on launch: {e}")
+
 
 @app.route("/")
 def index():
     """Home page with main search bar and corpus status."""
-    return render_template("index.html", stats=engine.index_stats, is_indexed=engine.is_indexed)
+    return render_template(
+        "index.html", stats=engine.index_stats, is_indexed=engine.is_indexed
+    )
+
 
 @app.route("/search", methods=["GET", "POST"])
 def search():
@@ -48,8 +61,9 @@ def search():
         total_results=len(results),
         search_time_ms=search_time_ms,
         top_k=top_k,
-        stats=engine.index_stats
+        stats=engine.index_stats,
     )
+
 
 @app.route("/evaluate", methods=["GET", "POST"])
 def evaluate():
@@ -63,8 +77,9 @@ def evaluate():
         eval_data=eval_data,
         eval_time_sec=eval_time_sec,
         topics=DEFAULT_TOPICS,
-        stats=engine.index_stats
+        stats=engine.index_stats,
     )
+
 
 @app.route("/index_corpus", methods=["POST"])
 def trigger_index():
@@ -75,11 +90,15 @@ def trigger_index():
 
         # Force a fresh re-index and update disk cache
         stats = engine.index_corpus(max_docs=max_docs, force_reindex=True)
-        flash(f"Successfully re-indexed {stats['total_docs']} documents in {stats['total_time_sec']}s and updated disk cache!", "success")
+        flash(
+            f"Successfully re-indexed {stats['total_docs']} documents in {stats['total_time_sec']}s and updated disk cache!",
+            "success",
+        )
     except Exception as e:
         flash(f"Indexing failed: {str(e)}", "danger")
 
     return redirect(url_for("index"))
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

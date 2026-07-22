@@ -11,3 +11,7 @@ index_cache.pkl
 
 # Virtual environments
 .venv
+
+edrmv2txt-v2.tar.bz2
+seed.csv
+*.pdf
